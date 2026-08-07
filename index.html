@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#89c8d3" />
+  <title>小野人智慧外送查詢</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!--
+    1. 到 Google Cloud 建立 API Key
+    2. 啟用 Maps JavaScript API + Routes API
+    3. 把 YOUR_GOOGLE_MAPS_API_KEY 換成你的 API Key
+  -->
+  <script>
+    (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;
+    b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,
+    u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");
+    for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);
+    e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;
+    d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";
+    m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):
+    d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+      key: "YOUR_GOOGLE_MAPS_API_KEY",
+      v: "weekly",
+      language: "zh-TW",
+      region: "TW"
+    });
+  </script>
+</head>
+<body>
+  <main class="page">
+    <section class="card hero">
+      <div class="brand-mark">小野人</div>
+      <p class="eyebrow">SAVAGE MEAL BOX</p>
+      <h1>智慧外送查詢</h1>
+      <p class="sub">輸入送達地址，立即查詢外送距離、車程與最低訂購金額。</p>
+
+      <div class="origin">
+        <span>📍 固定出發點</span>
+        <strong>小野人餐盒製造所</strong>
+        <small>台中市北區大德街81號1樓</small>
+      </div>
+
+      <form id="deliveryForm" class="form">
+        <label for="destination">送達地址</label>
+        <div class="input-wrap">
+          <span>🚚</span>
+          <input
+            id="destination"
+            name="destination"
+            type="text"
+            autocomplete="street-address"
+            inputmode="text"
+            placeholder="例：台中市西屯區台灣大道三段99號"
+            required
+          />
+        </div>
+        <button id="checkBtn" type="submit" class="primary">查詢外送條件</button>
+      </form>
+
+      <p class="hint">請輸入完整地址（縣市＋區＋路名＋門牌），判斷會比較準確。</p>
+    </section>
+
+    <section id="loading" class="card hidden loading" aria-live="polite">
+      <div class="spinner"></div>
+      <p>正在計算實際行車距離…</p>
+    </section>
+
+    <section id="result" class="card hidden" aria-live="polite"></section>
+
+    <section class="card rules">
+      <h2>目前外送規則</h2>
+      <div id="ruleList"></div>
+      <p class="rules-note">※ 實際配送仍依當日訂單與人力狀況為準。</p>
+    </section>
+
+    <footer>
+      <p>小野人餐盒製造所｜智慧外送查詢 V1</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
