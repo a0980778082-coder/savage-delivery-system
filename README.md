@@ -1,20 +1,25 @@
-# 小野人智慧外送查詢 V2
+# 小野人智慧外送查詢 V3 正式基礎版
 
-這版已修正 V1 的 `Unknown UnitSystem: METRIC` 錯誤。
+這版作為正式基礎版，後續不用再換 V1 / V2 架構。
 
-## 之後修改外送規則
-只需要打開：
+## 第一次安裝
+1. 解壓縮後完整覆蓋 `savage-delivery-system`
+2. 打開 `index.html`
+3. 搜尋 `YOUR_GOOGLE_MAPS_API_KEY`
+4. 換成自己的 API Key
+5. 用 Live Server 測試
+6. 正常後 Commit / Push
 
-`js/config.js`
+## 以後改外送規則
+只改 `js/config.js` 的 `deliveryRules`。
 
-修改 `deliveryRules` 即可，不用再碰 `app.js`。
-
-## API Key
-打開 `index.html`，搜尋：
-
-`YOUR_GOOGLE_MAPS_API_KEY`
-
-換成你自己的 Google Maps API Key。
-
-## 使用方式
-把 V2 解壓縮後，將內容完整覆蓋到 GitHub 專案 `savage-delivery-system`，再用 VS Code Live Server 測試。
+## 已包含
+- 實際開車距離
+- 預估車程
+- 最低外送金額判斷
+- 超區順路配送詢問
+- LINE 客服
+- 電話詢問
+- 複製查詢結果
+- 手機版畫面
+- 已修正 METRIC 錯誤
