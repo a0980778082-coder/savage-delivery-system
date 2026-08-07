@@ -5,30 +5,33 @@ const destinationInput = $("destination");
 const resultEl = $("result");
 const loadingEl = $("loading");
 const checkBtn = $("checkBtn");
-const autocompleteHint = $("autocompleteHint");
 
-$("storeName").textContent = CONFIG.store.name;
-$("storeAddress").textContent = CONFIG.store.address;
-$("footerBrand").textContent = CONFIG.store.name;
-$("phoneBtn").href = `tel:${CONFIG.store.phone.replace(/[^0-9+]/g, "")}`;
+function initPage() {
+  $("storeName").textContent = CONFIG.store.name;
+  $("storeAddress").textContent = CONFIG.store.address;
+  $("footerBrand").textContent = CONFIG.store.name;
+  $("phoneBtn").href = `tel:${CONFIG.store.phone.replace(/[^0-9+]/g, "")}`;
 
-renderRules();
-setupAutocomplete();
+  renderRules();
 
-$("clearBtn").addEventListener("click", () => {
-  destinationInput.value = "";
-  destinationInput.focus();
-  resultEl.classList.add("hidden");
-});
+  $("clearBtn").addEventListener("click", () => {
+    destinationInput.value = "";
+    destinationInput.focus();
+    resultEl.classList.add("hidden");
+  });
 
-$("supportGeneralBtn").addEventListener("click", () => {
-  openSupport("您好，我想詢問小野人餐盒的外送／大量訂餐服務，請問可以協助我嗎？");
-});
+  $("supportGeneralBtn").addEventListener("click", () => {
+    openSupport("您好，我想詢問小野人餐盒的外送／大量訂餐服務，請問可以協助我嗎？");
+  });
 
-form.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", handleSubmit);
+}
+
+async function handleSubmit(event) {
   event.preventDefault();
 
   const destination = destinationInput.value.trim();
+
   if (!destination) {
     showError("請先輸入送達地址。");
     return;
@@ -37,6 +40,10 @@ form.addEventListener("submit", async (event) => {
   setLoading(true);
 
   try {
+    if (!CONFIG.googleMapsApiKey || CONFIG.googleMapsApiKey === "YOUR_GOOGLE_MAPS_API_KEY") {
+      throw new Error("尚未設定 Google Maps API Key。請先到 config.js 貼上你的 API Key。");
+    }
+
     const { Route } = await google.maps.importLibrary("routes");
 
     const request = {
@@ -66,37 +73,13 @@ form.addEventListener("submit", async (event) => {
 
     let message = error?.message || "查詢失敗，請稍後再試。";
 
-    if (/API|REQUEST_DENIED|ApiNotActivated|RefererNotAllowed|InvalidKey/i.test(message)) {
-      message = "Google Maps API 設定尚未完成，請確認 API Key、Maps JavaScript API、Routes API 與 Places API。";
+    if (/REQUEST_DENIED|ApiNotActivated|RefererNotAllowed|InvalidKey/i.test(message)) {
+      message = "Google Maps API 設定尚未完成，請確認 API Key、Maps JavaScript API 與 Routes API。";
     }
 
     showError(message);
   } finally {
     setLoading(false);
-  }
-});
-
-async function setupAutocomplete() {
-  try {
-    await google.maps.importLibrary("places");
-
-    // 新版 PlaceAutocompleteElement
-    if (google.maps.places?.PlaceAutocompleteElement) {
-      const autocomplete = new google.maps.places.PlaceAutocompleteElement({
-        includedRegionCodes: [CONFIG.autocomplete.country.toUpperCase()]
-      });
-
-      // 不直接把 web component 放進版面，避免改變既有 UI。
-      // 改以傳統 Autocomplete 不可用時顯示提示。
-      autocompleteHint.textContent = "已啟用 Google 地址輔助，輸入完整地址即可查詢。";
-      autocompleteHint.classList.remove("hidden");
-      return;
-    }
-
-    autocompleteHint.textContent = "Google 地址服務已啟用，請輸入完整地址。";
-    autocompleteHint.classList.remove("hidden");
-  } catch (err) {
-    console.warn("Places autocomplete unavailable:", err);
   }
 }
 
@@ -107,15 +90,38 @@ function findRule(distanceKm) {
   );
 }
 
+function renderRules() {
+  $("ruleList").innerHTML = CONFIG.deliveryRules.map((rule) => {
+    let text;
+
+    if (rule.minOrder) {
+      text = `滿 NT$ ${formatMoney(rule.minOrder)} 可外送`;
+    } else if (rule.consult) {
+      text = "詢問客服是否順路";
+    } else {
+      text = "超出一般配送範圍";
+    }
+
+    return `
+      <div class="rule-row">
+        <span>${escapeHtml(rule.label)}</span>
+        <strong>${escapeHtml(text)}</strong>
+      </div>
+    `;
+  }).join("");
+}
+
 function renderResult({ destination, distanceKm, durationMin, rule }) {
   const kmText = `${distanceKm.toFixed(CONFIG.distanceDecimals)} km`;
 
+  let icon = "";
   let title = "";
   let desc = "";
   let actionHtml = "";
 
   if (rule.minOrder) {
-    title = "✅ 此地址可外送";
+    icon = "✅";
+    title = "此地址可外送";
     desc = "已依實際開車路線計算您的外送條件。";
 
     actionHtml = `
@@ -130,7 +136,8 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
       }
     `;
   } else if (rule.consult) {
-    title = "🟡 可詢問順路配送";
+    icon = "🟡";
+    title = "可詢問順路配送";
     desc = "這個地址超出一般外送門檻，但若當日剛好有同方向配送，仍有機會協助送達。";
 
     actionHtml = `
@@ -141,7 +148,8 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
       <button class="line-btn" id="askSupportBtn" type="button">💬 詢問客服是否順路配送</button>
     `;
   } else {
-    title = "🚚 超出一般配送範圍";
+    icon = "🚚";
+    title = "超出一般配送範圍";
     desc = "距離較遠，但大量訂餐或當日剛好有同方向配送時，仍可詢問客服協助安排。";
 
     actionHtml = `
@@ -155,8 +163,8 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
 
   resultEl.innerHTML = `
     <div class="result-head">
-      <div class="status-icon">${title.split(" ")[0]}</div>
-      <h2>${title.substring(title.indexOf(" ") + 1)}</h2>
+      <div class="status-icon">${icon}</div>
+      <h2>${title}</h2>
       <p>${desc}</p>
     </div>
 
@@ -212,9 +220,10 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
   });
 
   const askBtn = $("askSupportBtn");
+
   if (askBtn) {
     askBtn.addEventListener("click", () => {
-      const msg =
+      const message =
 `您好，我想詢問小野人餐盒外送。
 
 配送地址：${destination}
@@ -224,29 +233,11 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
 目前系統顯示「${rule.consult ? "可詢問順路配送" : "超出一般配送範圍"}」，
 請問今天是否有順路或其他方式可以協助配送？謝謝！`;
 
-      openSupport(msg);
+      openSupport(message);
     });
   }
 
   resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function renderRules() {
-  $("ruleList").innerHTML = CONFIG.deliveryRules
-    .map((rule) => {
-      let text;
-      if (rule.minOrder) text = `滿 NT$ ${formatMoney(rule.minOrder)} 可外送`;
-      else if (rule.consult) text = "詢問客服是否順路";
-      else text = "超出一般配送範圍";
-
-      return `
-        <div class="rule-row">
-          <span>${escapeHtml(rule.label)}</span>
-          <strong>${escapeHtml(text)}</strong>
-        </div>
-      `;
-    })
-    .join("");
 }
 
 async function openSupport(message) {
@@ -273,7 +264,10 @@ function setLoading(active) {
   loadingEl.classList.toggle("hidden", !active);
   checkBtn.disabled = active;
   checkBtn.textContent = active ? "查詢中…" : "查詢外送條件";
-  if (active) resultEl.classList.add("hidden");
+
+  if (active) {
+    resultEl.classList.add("hidden");
+  }
 }
 
 function formatMoney(value) {
@@ -292,3 +286,5 @@ function escapeHtml(value) {
 function escapeAttr(value) {
   return escapeHtml(value);
 }
+
+document.addEventListener("DOMContentLoaded", initPage);

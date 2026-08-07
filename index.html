@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#89c8d3">
   <title>小野人智慧外送查詢</title>
   <meta name="description" content="小野人餐盒製造所智慧外送查詢">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
+
 <body>
   <main class="page">
     <section class="card hero">
@@ -20,8 +21,8 @@
         <div class="origin-icon">📍</div>
         <div>
           <small>固定出發點</small>
-          <strong id="storeName"></strong>
-          <span id="storeAddress"></span>
+          <strong id="storeName">小野人餐盒製造所</strong>
+          <span id="storeAddress">台中市北區大德街81號1樓</span>
         </div>
       </div>
 
@@ -29,10 +30,16 @@
         <label for="destination">送達地址</label>
         <div class="input-shell">
           <span>🚚</span>
-          <input id="destination" type="text" placeholder="例：台中市西屯區台灣大道三段99號" autocomplete="street-address" required>
+          <input
+            id="destination"
+            type="text"
+            placeholder="例：台中市西屯區台灣大道三段99號"
+            autocomplete="street-address"
+            required
+          >
           <button class="clear-btn" id="clearBtn" type="button" aria-label="清除地址">×</button>
         </div>
-        <div id="autocompleteHint" class="autocomplete-hint hidden"></div>
+
         <button class="primary" id="checkBtn" type="submit">查詢外送條件</button>
       </form>
 
@@ -59,31 +66,53 @@
       <h2>大量訂餐／特殊配送</h2>
       <p>公司會議、團體餐盒或超出一般外送範圍，可直接詢問客服是否能協助安排。</p>
       <button id="supportGeneralBtn" class="line-btn" type="button">💬 LINE 詢問客服</button>
-      <a id="phoneBtn" class="ghost-btn" href="#">☎️ 電話詢問</a>
+      <a id="phoneBtn" class="ghost-btn" href="tel:0422070520">☎️ 電話詢問</a>
     </section>
 
     <footer>
-      <span id="footerBrand"></span>
-      <small>智慧外送查詢 V4 正式版</small>
+      <span id="footerBrand">小野人餐盒製造所</span>
+      <small>智慧外送查詢 V5 正式版</small>
     </footer>
   </main>
 
-  <script src="config.js"></script>
+  <!-- 載入順序固定：設定檔 → Google Maps → 主程式 -->
+  <script src="./config.js"></script>
+
   <script>
-    (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;
-    b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,
-    u=()=>h||(h=new Promise(async(f,n)=>{await(a=m.createElement("script"));e.set("libraries",[...r]+"");
-    for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);
-    e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;
-    d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";
-    m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):
-    d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+    (g => {
+      var h, a, k, p = "The Google Maps JavaScript API",
+          c = "google", l = "importLibrary", q = "__ib__",
+          m = document, b = window;
+
+      b = b[c] || (b[c] = {});
+      var d = b.maps || (b.maps = {}),
+          r = new Set(),
+          e = new URLSearchParams(),
+          u = () => h || (h = new Promise(async (f, n) => {
+            await (a = m.createElement("script"));
+            e.set("libraries", [...r] + "");
+            for (k in g) {
+              e.set(k.replace(/[A-Z]/g, t => "_" + t[0].toLowerCase()), g[k]);
+            }
+            e.set("callback", c + ".maps." + q);
+            a.src = `https://maps.${c}apis.com/maps/api/js?` + e;
+            d[q] = f;
+            a.onerror = () => h = n(Error(p + " could not load."));
+            a.nonce = m.querySelector("script[nonce]")?.nonce || "";
+            m.head.append(a);
+          }));
+
+      d[l]
+        ? console.warn(p + " only loads once. Ignoring:", g)
+        : d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n));
+    })({
       key: CONFIG.googleMapsApiKey,
       v: "weekly",
       language: "zh-TW",
       region: "TW"
     });
   </script>
-  <script src="app.js"></script>
+
+  <script src="./app.js"></script>
 </body>
 </html>
