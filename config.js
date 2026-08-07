@@ -4,7 +4,7 @@
 // ======================================================
 
 const CONFIG = {
-  googleMapsApiKey: "YOUR_GOOGLE_MAPS_API_KEY",
+  googleMapsApiKey: "AIzaSyAR9_k4fAhe2rTtAvfPosNv9BIE9D8TpLM",
 
   store: {
     name: "小野人餐盒製造所",
