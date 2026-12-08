@@ -5,6 +5,7 @@ const destinationInput = $("destination");
 const resultEl = $("result");
 const loadingEl = $("loading");
 const checkBtn = $("checkBtn");
+let queryGeneration = 0;
 
 function initPage() {
   $("storeName").textContent = CONFIG.store.name;
@@ -15,9 +16,12 @@ function initPage() {
   renderRules();
 
   $("clearBtn").addEventListener("click", () => {
+    queryGeneration++;
     destinationInput.value = "";
-    destinationInput.focus();
+    resultEl.innerHTML = "";
     resultEl.classList.add("hidden");
+    setLoading(false);
+    destinationInput.focus();
   });
 
   $("supportGeneralBtn").addEventListener("click", () => {
@@ -30,13 +34,20 @@ function initPage() {
 async function handleSubmit(event) {
   event.preventDefault();
 
+  const generation = ++queryGeneration;
   const destination = destinationInput.value.trim();
+  resultEl.innerHTML = "";
+  setLoading(false);
 
   if (!destination) {
     showError("請先輸入送達地址。");
     return;
   }
 
+  if (destination.length > 300) {
+    showError("地址過長，請輸入 300 字以內的地址。");
+    return;
+  }
   setLoading(true);
 
   try {
@@ -45,6 +56,7 @@ async function handleSubmit(event) {
     }
 
     const { Route } = await google.maps.importLibrary("routes");
+    if (generation !== queryGeneration) return;
 
     const request = {
       origin: CONFIG.store.address,
@@ -57,29 +69,33 @@ async function handleSubmit(event) {
     };
 
     const { routes } = await Route.computeRoutes(request);
+    if (generation !== queryGeneration) return;
 
     if (!routes || routes.length === 0) {
       throw new Error("找不到可行駛的路線，請確認地址是否完整。");
     }
 
     const route = routes[0];
+    if (!Number.isFinite(route.distanceMeters) || route.distanceMeters < 0 || !Number.isFinite(route.durationMillis) || route.durationMillis < 0) throw new Error("路線資料異常，請重新查詢。");
     const distanceKm = route.distanceMeters / 1000;
     const durationMin = Math.max(1, Math.round(route.durationMillis / 60000));
     const rule = findRule(distanceKm);
 
     renderResult({ destination, distanceKm, durationMin, rule });
   } catch (error) {
-    console.error(error);
+    if (generation !== queryGeneration) return;
 
-    let message = error?.message || "查詢失敗，請稍後再試。";
+    const detail = error?.message || "";
+    let message = "查詢失敗，請確認地址或稍後再試。";
+    if (["路線資料異常，請重新查詢。","找不到可行駛的路線，請確認地址是否完整。"].includes(detail)) message = detail;
 
-    if (/REQUEST_DENIED|ApiNotActivated|RefererNotAllowed|InvalidKey/i.test(message)) {
-      message = "Google Maps API 設定尚未完成，請確認 API Key、Maps JavaScript API 與 Routes API。";
+    if (/REQUEST_DENIED|ApiNotActivated|RefererNotAllowed|InvalidKey/i.test(detail)) {
+      message = "地圖服務暫時無法使用，請聯絡客服。";
     }
 
     showError(message);
   } finally {
-    setLoading(false);
+    if (generation === queryGeneration) setLoading(false);
   }
 }
 
