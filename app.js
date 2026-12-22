@@ -90,16 +90,25 @@ function findRule(distanceKm) {
   );
 }
 
+function canAskRouteException(distanceKm) {
+  const exception = CONFIG.routeException;
+  return distanceKm > exception.overKm && distanceKm <= exception.maxKm;
+}
+
+function routeExceptionText() {
+  return `順路外送滿 NT$ ${formatMoney(CONFIG.routeException.minOrder)}，限已有同方向、同時段訂單且經門市確認，不保證可配送。`;
+}
+
 function renderRules() {
   $("ruleList").innerHTML = CONFIG.deliveryRules.map((rule) => {
     let text;
 
     if (rule.minOrder) {
-      text = `滿 NT$ ${formatMoney(rule.minOrder)} 可外送`;
+      text = `專程滿 NT$ ${formatMoney(rule.minOrder)}`;
     } else if (rule.consult) {
-      text = "詢問客服是否順路";
+      text = "另行詢問門市";
     } else {
-      text = "超出一般配送範圍";
+      text = "不提供外送";
     }
 
     return `
@@ -108,11 +117,19 @@ function renderRules() {
         <strong>${escapeHtml(text)}</strong>
       </div>
     `;
-  }).join("");
+  }).join("") + `
+      <div class="rule-row">
+        <span>順路優惠（超過 2～6 公里）</span>
+        <strong>滿 NT$ ${formatMoney(CONFIG.routeException.minOrder)}，需門市確認</strong>
+      </div>
+      <p class="note">${escapeHtml(routeExceptionText())}</p>
+  `;
 }
 
 function renderResult({ destination, distanceKm, durationMin, rule }) {
   const kmText = `${distanceKm.toFixed(CONFIG.distanceDecimals)} km`;
+
+  const routeException = canAskRouteException(distanceKm);
 
   let icon = "";
   let title = "";
@@ -121,12 +138,12 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
 
   if (rule.minOrder) {
     icon = "✅";
-    title = "此地址可外送";
-    desc = "已依實際開車路線計算您的外送條件。";
+    title = "符合一般外送距離";
+    desc = "已依實際開車路線計算專程外送門檻；是否可配送仍須依當日訂單、人力與門市確認。";
 
     actionHtml = `
       <div class="price-box success-box">
-        <small>本區最低外送金額</small>
+        <small>專程最低外送金額</small>
         <strong>NT$ ${formatMoney(rule.minOrder)}</strong>
       </div>
       ${
@@ -134,30 +151,37 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
           ? `<a class="primary action-link" href="${escapeAttr(CONFIG.orderUrl)}" target="_blank" rel="noopener">🍱 立即點餐</a>`
           : ""
       }
+      ${routeException ? `
+        <div class="price-box consult-box">
+          <small>順路外送（須門市確認）</small>
+          <strong>NT$ ${formatMoney(CONFIG.routeException.minOrder)}</strong>
+        </div>
+        <p class="note">${escapeHtml(routeExceptionText())}</p>
+        <button class="line-btn" id="askSupportBtn" type="button">💬 詢問順路外送</button>
+      ` : ""}
     `;
   } else if (rule.consult) {
     icon = "🟡";
-    title = "可詢問順路配送";
-    desc = "這個地址超出一般外送門檻，但若當日剛好有同方向配送，仍有機會協助送達。";
+    title = "配送條件另議";
+    desc = "距離超過 6 公里，請向門市詢問是否可安排及最低金額，不適用固定順路優惠。";
 
     actionHtml = `
       <div class="price-box consult-box">
         <small>配送方式</small>
-        <strong>詢問客服是否順路</strong>
+        <strong>另行詢問門市</strong>
       </div>
-      <button class="line-btn" id="askSupportBtn" type="button">💬 詢問客服是否順路配送</button>
+      <button class="line-btn" id="askSupportBtn" type="button">💬 詢問門市外送條件</button>
     `;
   } else {
     icon = "🚚";
     title = "超出一般配送範圍";
-    desc = "距離較遠，但大量訂餐或當日剛好有同方向配送時，仍可詢問客服協助安排。";
+    desc = "此地址超過 8 公里，不提供外送。";
 
     actionHtml = `
       <div class="price-box outside-box">
         <small>一般外送</small>
-        <strong>超出範圍</strong>
+        <strong>不提供外送</strong>
       </div>
-      <button class="line-btn" id="askSupportBtn" type="button">💬 詢問客服是否可協助配送</button>
     `;
   }
 
@@ -194,10 +218,10 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
 
   $("copyBtn").addEventListener("click", async () => {
     const condition = rule.minOrder
-      ? `最低外送金額 NT$ ${rule.minOrder}`
+      ? `專程最低外送金額 NT$ ${rule.minOrder}；實際配送須門市確認${routeException ? `。${routeExceptionText()}` : ""}`
       : rule.consult
-      ? "需詢問客服是否順路配送"
-      : "超出一般配送範圍";
+      ? "外送條件及金額另議，需門市確認"
+      : "超過 8 公里，不提供外送";
 
     const text =
 `${CONFIG.store.name} 外送查詢
@@ -230,8 +254,7 @@ function renderResult({ destination, distanceKm, durationMin, rule }) {
 系統計算距離：約 ${kmText}
 預估車程：約 ${durationMin} 分鐘
 
-目前系統顯示「${rule.consult ? "可詢問順路配送" : "超出一般配送範圍"}」，
-請問今天是否有順路或其他方式可以協助配送？謝謝！`;
+${routeException ? `系統顯示專程最低 NT$ ${rule.minOrder}，順路優惠滿 NT$ ${CONFIG.routeException.minOrder}（需門市確認）。請問是否已有同方向、同時段的配送？` : "系統顯示外送條件另議，請問能否安排及最低訂餐金額？"}謝謝！`;
 
       openSupport(message);
     });
