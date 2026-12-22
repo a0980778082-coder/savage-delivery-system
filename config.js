@@ -20,12 +20,15 @@ const CONFIG = {
 
   // 外送規則：由近到遠排列
   deliveryRules: [
-    { maxKm: 2, minOrder: 300, label: "0–2 km" },
-    { maxKm: 4, minOrder: 500, label: "2–4 km" },
-    { maxKm: 6, minOrder: 800, label: "4–6 km" },
-    { maxKm: 8, minOrder: null, label: "6–8 km", consult: true },
-    { maxKm: Infinity, minOrder: null, label: "8 km 以上", unavailable: true }
+    { maxKm: 2, minOrder: 500, label: "2 公里內" },
+    { maxKm: 4, minOrder: 900, label: "超過 2～4 公里" },
+    { maxKm: 6, minOrder: 1200, label: "超過 4～6 公里" },
+    { maxKm: 8, minOrder: null, label: "超過 6～8 公里", consult: true },
+    { maxKm: Infinity, minOrder: null, label: "超過 8 公里", unavailable: true }
   ],
+
+  // 順路優惠僅為門市人工確認的例外，不代表自動成立。
+  routeException: { overKm: 2, maxKm: 6, minOrder: 650 },
 
   distanceDecimals: 1
 };
